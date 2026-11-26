@@ -1,63 +1,116 @@
-# IUB Hybrid Chatbot Patch
+# IUB Chatbot
 
-This patch upgrades the chatbot from simple RAG-only answering to:
+An offline question-answering assistant for **The Islamia University of Bahawalpur (IUB)**. It answers student questions about admissions, fees, programs, faculty, campuses, scholarships, and hostels. All answers come from official university documents.
 
-1. Structured deterministic answering for high-confidence university facts
-2. RAG fallback for broad descriptive questions
-3. Simple terminal memory for follow-up questions such as "what about Group-B?"
-4. Safer API response with optional memory support
-5. DOCX table extraction support for future re-ingestion
+Everything runs on your own machine: the LLM runs through Ollama, the embedding model is stored locally, and the vector database is ChromaDB. No cloud APIs are used.
 
-## Local hosting
+## How it works
 
-This is a fully locally hosted chatbot. The application, RAG pipeline,
-knowledge base, and model runtime are designed to run on your own computer
-or server. It uses local files and locally managed models, including Ollama,
-and does not require cloud hosting or external inference APIs. GitHub is used
-only for source-code storage and version control.
+Each question goes through two stages:
 
-## Files included
+1. **Structured knowledge base (fast path).** Facts such as fees, admission criteria, people and their roles, and scholarships are parsed into JSON files in `app/knowledge_base/`. When a question matches one of these facts, the answer comes straight from the JSON without calling the LLM. This gives exact, repeatable answers in milliseconds.
+2. **Hybrid RAG (fallback).** Broader questions go to a retrieval pipeline:
+   - **Query expansion:** abbreviations are expanded (e.g. *VC → Vice Chancellor*, *CS → Computer Science*).
+   - **Intent detection:** the topic (fees, hostels, scholarships, ...) is detected, and the search is limited to matching document categories.
+   - **Three searches combined:** BM25, keyword, and vector search (BGE-small embeddings in ChromaDB).
+   - **Reranking:** results are reranked by intent, and the top 5 chunks are kept.
+   - **Context check:** if a question asks about a specific program and the retrieved text doesn't cover that program, the bot says so instead of guessing.
+   - **Answering:** the local Ollama model answers **only from the retrieved context**. If the answer isn't there, it replies *"Sorry, I could not find official information about this."*
 
-- app/rag/structured_kb.py
-- app/rag/structured_answer.py
-- app/terminal_chat.py
-- app/app.py
-- app/rag/extract.py
+Every answer returns its source documents, and the terminal client remembers the previous question for follow-ups (e.g. *"What is the fee of CS?"* → *"and what about Group-B?"*).
 
-## How to apply
+## Retrieval evaluation
 
-Copy these files into your existing project:
+Retrieval was tested on 467 generated questions across 9 categories (`app/evaluate_retrieval.py`):
 
-D:\Projects\iubc\app
+| Metric | Result |
+|---|---|
+| Correct category in top 5 results | 98.9% |
+| Correct keyword in top 5 results | 97.9% |
+| Top-1 result is the correct category | 93.6% |
+| Strict pass (top-1 correct category **and** keyword) | 89.5% |
 
-Then run:
+These numbers measure **retrieval**: whether the right document is found. They do not grade the wording of the final answers. Weakest areas: *campuses* and *about university*, which have few test questions.
 
-```powershell
-cd D:\Projects\iubc\app
-python terminal_chat.py
+## Tech stack
+
+| Part | Tool |
+|---|---|
+| API | FastAPI |
+| LLM | Ollama (local) via LangChain |
+| Embeddings | `BAAI/bge-small-en-v1.5` (stored locally) |
+| Vector store | ChromaDB |
+| Keyword search | BM25 (`rank-bm25`) |
+| Document parsing | `python-docx`, PyMuPDF |
+
+## Project structure
+
+```text
+iub-chatbot/
+├── data/raw/                  source documents (DOCX, PDF, TXT) by topic
+└── app/
+    ├── app.py                 FastAPI server (POST /chat)
+    ├── terminal_chat.py       command-line chat with follow-up memory
+    ├── download_embedding_model.py
+    ├── evaluate_retrieval.py  retrieval evaluation script
+    ├── knowledge_base/        structured JSON facts (fees, admissions, people, ...)
+    ├── scripts/
+    │   └── build_knowledge_base.py
+    └── rag/
+        ├── ingest.py          extract → clean → chunk → embed into ChromaDB
+        ├── retrieval.py       intent detection, hybrid search, reranking
+        ├── bm25_retriever.py
+        ├── query_processor.py abbreviation expansion
+        ├── kb_answer.py       structured knowledge-base answers
+        ├── context_validator.py
+        └── prompts.py
 ```
 
-## Test questions
+## Running it locally
 
-- Who is Director IT?
-- Who is VC of IUB?
+**Requirements:** Python 3.10+ and [Ollama](https://ollama.com).
+
+```powershell
+cd app
+pip install -r requirements.txt
+python download_embedding_model.py   # saves bge-small-en-v1.5 to app/local_models/
+python -m rag.ingest                 # builds app/chroma_db/ from data/raw/
+```
+
+The code calls an Ollama model named `iub-rag-fast`. Create it from any local model you have pulled, for example:
+
+```powershell
+ollama create iub-rag-fast -f Modelfile   # Modelfile: FROM <your-base-model>
+```
+
+Then start one of the two clients:
+
+```powershell
+python terminal_chat.py              # chat in the terminal
+uvicorn app:app --reload             # or run the API at http://127.0.0.1:8000
+```
+
+Example API request:
+
+```bash
+curl -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -d '{"question": "What is the fee of BS Computer Science?"}'
+```
+
+## Example questions
+
+- Who is the Vice Chancellor of IUB?
 - What campuses does IUB have?
-- What is fee of CS?
-- What is full fee of CS?
-- and what about Group-B?
-- What is admission criteria for BS Computer Science?
+- What is the admission criteria for BS Computer Science?
+- What is the fee of CS? → *and what about Group-B?*
 - What scholarships are available at IUB?
-- What hostel facilities are available at IUB?
+- What hostel facilities are available?
 
-## Optional re-ingestion
+## Limitations
 
-Because extract.py now supports DOCX tables, you can later rebuild the vector database:
+- The data is a snapshot of IUB documents. Fees and admission dates change every semester, so check them on the official IUB website.
+- The Ollama model and the embedding model are not included in the repository; set them up with the steps above.
+- English only.
 
-```powershell
-cd D:\Projects\iubc\app
-Remove-Item -Recurse -Force .\chroma_db
-Remove-Item -Recurse -Force .\processed_data
-python -m rag.ingest
-```
+## Disclaimer
 
-Do this only after testing the patch first.
+This is a student project. It is not an official IUB service.
