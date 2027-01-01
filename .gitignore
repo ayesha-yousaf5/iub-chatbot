@@ -1,0 +1,32 @@
+# Python environments and caches
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Locally generated vector stores and downloaded models
+app/chroma_db/
+app/processed_data/
+app/local_models/
+app/ollama_model/
+
+# Local evaluation and build artifacts
+backendCopy/
+backend_extra/
+*.zip
+
+# Environment and local secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Private knowledge
+data/
+app/knowledge_base/
+online/data/
+app/evaluation_*.json
+app/retrieval_evaluation_report_strict.json

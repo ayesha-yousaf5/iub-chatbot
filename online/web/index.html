@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IUB Student Guide</title>
+  <meta name="description" content="Fees, admission, scholarships and campuses of The Islamia University of Bahawalpur, with a chatbot that answers your questions.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="assistant" viewBox="0 0 48 48">
+      <path d="M8 20h32v15a4 4 0 0 1-4 4H24l-8 6v-6h-4a4 4 0 0 1-4-4z" fill="#fff"/>
+      <path d="M24 4 46 14 24 24 2 14z" fill="#f2b632"/><path d="M41 16.500v9" stroke="#f2b632" stroke-width="2.500" stroke-linecap="round"/>
+      <circle cx="18" cy="30" r="2.400" fill="#14225f"/><circle cx="30" cy="30" r="2.400" fill="#14225f"/>
+    </symbol>
+  </svg>
+
+  <header class="top">
+    <a class="name" href="#home">IUB Student Guide</a>
+    <nav aria-label="Main">
+      <a href="#apply">How to apply</a>
+      <a href="#scholarships">Scholarships</a>
+      <a href="#campuses">Campuses</a>
+      <a href="#about">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="home" id="home">
+      <div class="finder">
+        <h1>What will your degree cost?</h1>
+        <p>Choose a programme at The Islamia University of Bahawalpur to see its fee per semester.</p>
+        <label for="programme">Programme</label>
+        <select id="programme"><option>Loading programmes…</option></select>
+        <div id="fee" aria-live="polite"></div>
+      </div>
+      <img src="study-park.jpg" width="1300" height="801" alt="Students sitting under a white canopy in the study park at the Baghdad-ul-Jadeed campus">
+    </section>
+
+    <section id="apply">
+      <h2>How to apply</h2>
+      <ol>
+        <li><h3>Register online</h3><p>Fill in the registration form on <a href="https://www.iub.edu.pk" target="_blank" rel="noopener">iub.edu.pk</a>.</p></li>
+        <li><h3>Complete the application</h3><p>Check every detail. Wrong information can cancel your admission.</p></li>
+        <li><h3>Pay the processing fee</h3><p>Print the challan and pay it at an HBL branch. Each programme needs its own form and challan.</p></li>
+        <li><h3>Watch the merit list</h3><p>If your name appears, bring your original documents to the department in time.</p></li>
+      </ol>
+      <p><button class="ask" data-ask="What is the admission procedure?">Ask the assistant for the full procedure</button></p>
+    </section>
+
+    <section id="scholarships">
+      <h2>Scholarships</h2>
+      <p>Pick one, and the assistant tells you who it is for and what it covers.</p>
+      <ul id="scholarship-list"></ul>
+    </section>
+
+    <section id="campuses">
+      <h2>Campuses</h2>
+      <ul class="places" id="campus-list"></ul>
+    </section>
+
+    <section id="about">
+      <h2>About this website</h2>
+      <p>This is a student project by <a href="https://github.com/ayesha-yousaf5" target="_blank" rel="noopener">Ayesha Yousaf</a>, not an official IUB service. The information comes from documents published by the university. Fees and dates change, so check them on <a href="https://www.iub.edu.pk" target="_blank" rel="noopener">iub.edu.pk</a> before you decide.</p>
+      <p>The Student Assistant names the document it used. Some of its answers are written by an AI service called Groq, so don't type private information.</p>
+      <p class="credit">Photo: <a href="https://commons.wikimedia.org/wiki/File:Boys_Study_Park_IUB_2.jpg" target="_blank" rel="noopener">Boys Study Park, IUB</a> by AkramRahi194, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped.</p>
+    </section>
+  </main>
+
+  <button id="open" aria-expanded="false" aria-controls="chat"><svg aria-hidden="true"><use href="#assistant"/></svg>Ask the assistant</button>
+  <section id="chat" aria-label="Chat with the Student Assistant" hidden>
+    <header>
+      <svg aria-hidden="true"><use href="#assistant"/></svg>
+      <div><h2>Student Assistant</h2><p>Answers from IUB documents</p></div>
+      <button id="close" aria-label="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button>
+    </header>
+    <div id="messages" aria-live="polite"></div>
+    <form id="form">
+      <input id="question" maxlength="300" autocomplete="off" aria-label="Your question" placeholder="Type your question">
+      <button>Send</button>
+    </form>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>
