@@ -46,6 +46,27 @@ def test_facts():
         assert r["kind"] == "fact" and words in r["answer"] and r["sources"], (question, r)
 
 
+def test_admission_criteria():
+    for programme, words in {
+        "BS Applied Psychology": "BS Applied Psychology, both requiring marks in FA/FSc", "BS Internet of Things": "All these programs require ICS",
+        "BS Environmental Sciences": "BS Environmental Sciences on the same", "BS Saraiki": "both requiring FA/FSc", "BS Mathematics": "FSc/ICS with Mathematics",
+        "BS Nursing (4 Years Program)": "Matric Science", "BS Digital Marketing": "FA/FSc/D.Com", "BSc Computer Engineering": "70%+30%", "LLB": "Law Admission Test",
+    }.items():
+        r = bot.answer(f"What is the admission criteria for {programme}?")
+        assert r["kind"] == "passages" and len(r["sources"]) == 1 and words in r["sources"][0]["text"], (programme, r)
+    for programme in ("BS Home Economics", "BS Genetics", "BSc Nursing (2 Years Program)", "BS Microbiology"):
+        r = bot.answer(f"What is the admission criteria for {programme}?")
+        assert r["kind"] == "none" and programme in r["answer"], (programme, r)
+    for question in ("What is the admission procedure?", "admission criteria for MPhil Physics", "What is the fee of BS Botany?", "Who can get the Ehsaas scholarship?"):
+        assert bot.criteria.find(question) is None, question
+    try:
+        bot.client = pretend("FA/FSc.")
+        r = bot.answer("BS Zoology mein admission ke liye kya chahiye?")
+        assert r["kind"] == "ai" and "BS Zoology, requiring" in sent[-1][1]["content"] and "BEMS" not in sent[-1][1]["content"], r
+    finally:
+        bot.client = None
+
+
 def test_follow_ups():
     fee, group, ai = talk("What is the fee of BS Computer Science?", "and what about Group-B?", "what about BS Artificial Intelligence?")
     assert "Group-B" in group["answer"] and "Group-A" not in group["answer"] and "Computer Science" in group["answer"], group
